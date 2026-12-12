@@ -384,6 +384,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .gig:hover .btn-tix { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .badge--soldout { transform: rotate(-4deg); }
 
+/* a cancelled date stays on the list so nobody turns up: struck through, greyed, stamped */
+.gig.is-cancelled { color: var(--mute-on-paper); }
+.gig.is-cancelled:hover { color: var(--paper); }
+.gig.is-cancelled .gig__date, .gig.is-cancelled .gig__venue > span { text-decoration: line-through; text-decoration-thickness: .09em; }
+.gig.is-cancelled .gig__dow { background: var(--mute-on-paper); }
+.gig.is-cancelled:hover .gig__dow { background: var(--paper); }
+.badge--cancelled { background: var(--ink); color: var(--paper); border-color: var(--ink); transform: rotate(-4deg); font-size: clamp(15px, 1.5em, 22px); }
+.gig:hover .badge--cancelled { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+
 .gig.is-next { font-size: clamp(34px, 6.6vw, 110px); padding-block: clamp(18px, 2.2vw, 34px); }
 .gig.is-next::before {
   content: "Next up"; position: absolute; left: clamp(6px, 1vw, 16px); top: -.95em;
@@ -528,6 +537,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .gig__venue { grid-column: 1 / -1; }
   .gig__action { grid-column: 1 / -1; justify-self: start; }
   .gig__action:empty { display: none; }
+  /* stacked layout: keep the Cancelled stamp clear of the next row's "Next up" tab */
+  .gig.is-cancelled { padding-bottom: 26px; }
   .sticker { top: 22px; right: 10px; }
 }
 @media (max-width: 560px) {

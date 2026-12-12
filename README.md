@@ -40,14 +40,16 @@ Open `data/gigs.json` and add a block per show:
   "city": "Bilston, UK",
   "time": "8:00 PM",
   "ticketUrl": "https://...",  // leave "" if none
-  "status": "onsale",          // "onsale" | "soldout" | "free" | ""
+  "status": "onsale",          // "onsale" | "soldout" | "free" | "cancelled" | ""
   "note": ""                    // optional extra line
 }
 ```
 
 The site then automatically splits Upcoming vs Past by today's date, sorts
 them, shows a **Tickets** button (unless sold out), and adds **Sold out** /
-**Free** badges. The three gigs in there now are PLACEHOLDERS — replace them.
+**Free** badges. Set `"status": "cancelled"` to keep a date on the list struck
+through with a **Cancelled** stamp; the top of the page then bills the next gig
+that is going ahead. The three gigs in there now are PLACEHOLDERS — replace them.
 
 ---
 
