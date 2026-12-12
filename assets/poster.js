@@ -350,6 +350,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ordinal = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return s[(v - 20) % 10] || s[v] || s[0]; };
 const gigDate = (g) => new Date(g.date + "T00:00:00");
+/* "status": "cancelled" in gigs.json keeps the date on the list, struck through, and off the hero */
+const isCancelled = (g) => /^cancel/i.test(g.status || "");
 
 function gigMarkup(g, { past = false, next = false } = {}) {
   const d = gigDate(g);
@@ -357,13 +359,17 @@ function gigMarkup(g, { past = false, next = false } = {}) {
   const dow = valid ? DOW[d.getDay()] : "";
   const when = valid ? `${d.getDate()}<sup>${ordinal(d.getDate())}</sup> ${MONTHS[d.getMonth()]}` : esc(g.date);
   const tix = safeUrl(g.ticketUrl);
+  const cancelled = isCancelled(g);
   let action = "";
-  if (g.time) action += `<span class="gig__time">${esc(g.time)}</span>`;
-  if (g.status === "soldout") action += `<span class="badge badge--soldout">Sold out</span>`;
-  else if (g.status === "free") action += `<span class="badge">Free entry</span>`;
-  if (!past && g.status !== "soldout" && tix) action += `<a class="btn-tix" href="${esc(tix)}" target="_blank" rel="noopener">Tickets ↗</a>`;
+  if (cancelled) action += `<span class="badge badge--cancelled">Cancelled</span>`;
+  else {
+    if (g.time) action += `<span class="gig__time">${esc(g.time)}</span>`;
+    if (g.status === "soldout") action += `<span class="badge badge--soldout">Sold out</span>`;
+    else if (g.status === "free") action += `<span class="badge">Free entry</span>`;
+    if (!past && g.status !== "soldout" && tix) action += `<a class="btn-tix" href="${esc(tix)}" target="_blank" rel="noopener">Tickets ↗</a>`;
+  }
   return `
-    <li class="gig${next ? " is-next" : ""}">
+    <li class="gig${next ? " is-next" : ""}${cancelled ? " is-cancelled" : ""}">
       <span class="gig__dow">${dow}</span>
       <span class="gig__date">${when}</span>
       <span class="gig__venue"><span>${esc(g.venue || "TBA")}</span>${g.city ? `<small>${esc(g.city)}</small>` : ""}${g.note ? `<small>${esc(g.note)}</small>` : ""}</span>
@@ -420,19 +426,22 @@ async function loadGigs() {
     const upcoming = gigs.filter((g) => gigDate(g) >= today).sort((a, b) => gigDate(a) - gigDate(b));
     const past = gigs.filter((g) => gigDate(g) < today).sort((a, b) => gigDate(b) - gigDate(a));
 
+    // the gig billed as "next up" is the first one that is actually going ahead
+    const nextGig = upcoming.find((g) => !isCancelled(g));
     upcomingEl.innerHTML = upcoming.length
-      ? upcoming.map((g, i) => gigMarkup(g, { next: i === 0 })).join("")
+      ? upcoming.map((g) => gigMarkup(g, { next: g === nextGig })).join("")
       : `<li class="gig-list__note">No dates announced right now — check back soon.</li>`;
 
-    if (upcoming.length) {
-      billNextGig(upcoming[0]);
-      // "2026" for a single year, "2026/27" when the list runs into the next one
-      const y1 = gigDate(upcoming[0]).getFullYear(), y2 = gigDate(upcoming[upcoming.length - 1]).getFullYear();
-      $("#gigYear").textContent = y1 === y2 ? y1 : `${y1}/${String(y2).slice(-2)}`;
-    } else {
+    if (nextGig) billNextGig(nextGig);
+    else {
       $("#nextLabel").textContent = "On the road";
       $("#nextDate").textContent = "New dates soon";
       $("#nextVenue").textContent = "Watch this space — or book us and make one";
+    }
+    if (upcoming.length) {
+      // "2026" for a single year, "2026/27" when the list runs into the next one
+      const y1 = gigDate(upcoming[0]).getFullYear(), y2 = gigDate(upcoming[upcoming.length - 1]).getFullYear();
+      $("#gigYear").textContent = y1 === y2 ? y1 : `${y1}/${String(y2).slice(-2)}`;
     }
 
     if (past.length) {
